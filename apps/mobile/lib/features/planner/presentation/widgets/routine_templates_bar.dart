@@ -66,7 +66,7 @@ class _RoutineTemplatesBarState extends ConsumerState<RoutineTemplatesBar> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Gagal menerapkan template: $e'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );

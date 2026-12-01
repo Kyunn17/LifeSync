@@ -157,7 +157,7 @@ class CircadianRingChart extends StatelessWidget {
                         const Text(
                           'dari 24 Jam',
                           style: TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColors.primary,
                           ),

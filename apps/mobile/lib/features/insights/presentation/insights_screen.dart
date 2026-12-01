@@ -173,9 +173,9 @@ class InsightsScreen extends ConsumerWidget {
                               'INDEKS HARMONI 7 HARI',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 9.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
+                                letterSpacing: 0.7,
                               ),
                             ),
                           ),
@@ -358,7 +358,7 @@ class InsightsScreen extends ConsumerWidget {
                                           ? '${parts[2]}/${parts[1]}'
                                           : '',
                                       style: const TextStyle(
-                                        fontSize: 9.5,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.onSurfaceVariant,
                                       ),

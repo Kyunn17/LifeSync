@@ -154,9 +154,9 @@ class ProfileScreen extends ConsumerWidget {
             const Text(
               'IDENTITAS & KONFIGURASI',
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
+                letterSpacing: 0.9,
                 color: AppColors.primary,
               ),
             ),
@@ -235,10 +235,10 @@ class ProfileScreen extends ConsumerWidget {
                               child: Text(
                                 '${user?.role ?? 'MEMBER'} • OPTIMUM',
                                 style: const TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.primary,
-                                  letterSpacing: 0.6,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
                             ),
@@ -1011,7 +1011,7 @@ class ProfileScreen extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppColors.outline,
               ),

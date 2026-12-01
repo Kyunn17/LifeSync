@@ -174,6 +174,13 @@ class DashboardScreen extends ConsumerWidget {
                     data.balanceScore,
                     schedule.allocatedPercentage,
                     wellness.energyLevel,
+                    onTap: () => _showBalanceScoreBreakdown(
+                      context,
+                      data.balanceScore,
+                      schedule,
+                      wellness,
+                      goals,
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -407,159 +414,317 @@ class DashboardScreen extends ConsumerWidget {
     BuildContext context,
     int score,
     int circadianPct,
-    int energyLevel,
-  ) {
+    int energyLevel, {
+    required VoidCallback onTap,
+  }) {
     final theme = Theme.of(context);
     final progress = (score / 100.0).clamp(0.0, 1.0);
 
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: AppColors.bentoShadow,
-        border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.25),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: AppColors.bentoShadow,
+          border: Border.all(
+            color: AppColors.outlineVariant.withValues(alpha: 0.25),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                // Dual-Ring Score Meter
+                SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 92,
+                        height: 92,
+                        child: CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 9,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: AppColors.surfaceContainerLow,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 68,
+                        height: 68,
+                        child: CircularProgressIndicator(
+                          value: (circadianPct / 100.0).clamp(0.1, 1.0),
+                          strokeWidth: 4.5,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: Colors.transparent,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.secondaryFixedDim,
+                          ),
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$score',
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.onSurface,
+                              height: 1.0,
+                            ),
+                          ),
+                          const Text(
+                            '/ 100',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.outline,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.secondaryFixed.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'SKOR HARMONI BIO-RITME',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 13,
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        score >= 75
+                            ? 'Tubuh dalam Ritme Sinkron'
+                            : score >= 50
+                                ? 'Ritme Stabil, Terus Jaga'
+                                : 'Mari Bangun Ritme Hari Ini',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Kualitas tidur, hidrasi, & jadwal 24 jam mendukung pemulihan sel.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // 3 Micro-Stat Pills
+            Row(
+              children: [
+                _buildMicroTag(
+                  icon: Icons.wb_sunny_outlined,
+                  label: 'Sirkadian $circadianPct%',
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                _buildMicroTag(
+                  icon: Icons.bolt_rounded,
+                  label: 'Energi $energyLevel%',
+                  color: AppColors.tertiary,
+                ),
+                const SizedBox(width: 8),
+                _buildMicroTag(
+                  icon: Icons.favorite_border_rounded,
+                  label: score >= 70 ? 'Metabolik Baik' : 'Perlu Gerak',
+                  color: const Color(0xFF0284C7),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Dual-Ring Score Meter
-              SizedBox(
-                width: 92,
-                height: 92,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 92,
-                      height: 92,
-                      child: CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 9,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: AppColors.surfaceContainerLow,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 68,
-                      height: 68,
-                      child: CircularProgressIndicator(
-                        value: (circadianPct / 100.0).clamp(0.1, 1.0),
-                        strokeWidth: 4.5,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: Colors.transparent,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.secondaryFixedDim,
-                        ),
-                      ),
-                    ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$score',
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.onSurface,
-                            height: 1.0,
-                          ),
-                        ),
-                        const Text(
-                          '/ 100',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.outline,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondaryFixed.withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Text(
-                        'SKOR HARMONI BIO-RITME',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      score >= 75
-                          ? 'Tubuh dalam Ritme Sinkron'
-                          : score >= 50
-                              ? 'Ritme Stabil, Terus Jaga'
-                              : 'Mari Bangun Ritme Hari Ini',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Kualitas tidur, hidrasi, & jadwal 24 jam mendukung pemulihan sel.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.onSurfaceVariant,
-                        fontSize: 11.5,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // 3 Micro-Stat Pills
-          Row(
-            children: [
-              _buildMicroTag(
-                icon: Icons.wb_sunny_outlined,
-                label: 'Sirkadian $circadianPct%',
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 8),
-              _buildMicroTag(
-                icon: Icons.bolt_rounded,
-                label: 'Energi $energyLevel%',
-                color: AppColors.tertiary,
-              ),
-              const SizedBox(width: 8),
-              _buildMicroTag(
-                icon: Icons.favorite_border_rounded,
-                label: score >= 70 ? 'Metabolik Baik' : 'Perlu Gerak',
-                color: const Color(0xFF0284C7),
-              ),
-            ],
-          ),
-        ],
+    );
+  }
+
+  void _showBalanceScoreBreakdown(
+    BuildContext context,
+    int score,
+    dynamic schedule,
+    dynamic wellness,
+    dynamic goals,
+  ) {
+    final sleepGoal = (goals.dailySleepGoalMinutes as int) > 60
+        ? goals.dailySleepGoalMinutes as int
+        : 60;
+    final exerciseGoal = (goals.dailyExerciseGoalMinutes as int) > 15
+        ? goals.dailyExerciseGoalMinutes as int
+        : 15;
+    final waterGoal = (goals.dailyWaterGoalMl as int) > 500
+        ? goals.dailyWaterGoalMl as int
+        : 500;
+
+    final sleepPct =
+        ((schedule.scheduledSleepMinutes as int) / sleepGoal).clamp(0.0, 1.0);
+    final exercisePct =
+        ((schedule.scheduledExerciseMinutes as int) / exerciseGoal)
+            .clamp(0.0, 1.0);
+    final waterPct =
+        ((wellness.waterIntakeMl as int) / waterGoal).clamp(0.0, 1.0);
+    final schedulePct =
+        ((schedule.allocatedMinutes as int) / 960).clamp(0.0, 1.0);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Rincian Skor Harmoni ($score / 100)',
+              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.onSurface,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Skor dihitung otomatis dari 4 pilar harian Anda:',
+              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 18),
+            _buildBreakdownRow(
+              label: 'Tidur Terjadwal (Bobot 30%)',
+              detail:
+                  '${((schedule.scheduledSleepMinutes as int) / 60).toStringAsFixed(1)} / ${(sleepGoal / 60).toStringAsFixed(0)} jam',
+              progress: sleepPct,
+              color: AppColors.tertiary,
+            ),
+            const SizedBox(height: 12),
+            _buildBreakdownRow(
+              label: 'Olahraga Terjadwal (Bobot 25%)',
+              detail: '${schedule.scheduledExerciseMinutes} / $exerciseGoal mnt',
+              progress: exercisePct,
+              color: AppColors.primaryContainer,
+            ),
+            const SizedBox(height: 12),
+            _buildBreakdownRow(
+              label: 'Alokasi Jadwal 24J (Bobot 25%)',
+              detail:
+                  '${((schedule.allocatedMinutes as int) / 60).toStringAsFixed(1)} / 16.0 jam',
+              progress: schedulePct,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 12),
+            _buildBreakdownRow(
+              label: 'Hidrasi Air Putih (Bobot 20%)',
+              detail: '${wellness.waterIntakeMl} / $waterGoal ml',
+              progress: waterPct,
+              color: const Color(0xFF0284C7),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBreakdownRow({
+    required String label,
+    required String detail,
+    required double progress,
+    required Color color,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            Text(
+              detail,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 7,
+            backgroundColor: AppColors.surfaceContainerLow,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1408,7 +1573,7 @@ class DashboardScreen extends ConsumerWidget {
                 const Text(
                   'TIPS SIRKADIAN HARI INI',
                   style: TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
                     color: AppColors.primary,
