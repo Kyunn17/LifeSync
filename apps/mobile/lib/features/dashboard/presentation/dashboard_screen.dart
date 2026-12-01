@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../insights/providers/insights_provider.dart';
@@ -145,38 +146,10 @@ class DashboardScreen extends ConsumerWidget {
         loading: () => const LoadingIndicator(
           message: 'Menyelaraskan ritme sirkadian & biometrik Anda...',
         ),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.wifi_off_rounded,
-                  size: 48,
-                  color: AppColors.outline,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Gagal memuat data',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  err.toString(),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => ref.invalidate(dailyAnalyticsProvider),
-                  child: const Text('Coba Lagi'),
-                ),
-              ],
-            ),
-          ),
+        error: (err, _) => ErrorStateView(
+          title: 'Gagal Memuat Data',
+          error: err,
+          onRetry: () => ref.invalidate(dailyAnalyticsProvider),
         ),
         data: (data) {
           final wellness = data.wellness;
@@ -905,14 +878,19 @@ class DashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: stepState.hasPermission
-                                ? AppColors.primaryContainer
-                                : AppColors.outline,
-                            shape: BoxShape.circle,
+                        Semantics(
+                          label: stepState.hasPermission
+                              ? (isWalking ? 'Status pedometer berjalan' : 'Status pedometer aktif')
+                              : 'Status pedometer belum aktif',
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: stepState.hasPermission
+                                  ? AppColors.primaryContainer
+                                  : AppColors.outline,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 5),

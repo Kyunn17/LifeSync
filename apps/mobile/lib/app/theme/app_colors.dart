@@ -39,7 +39,7 @@ class AppColors {
   // Typography & Content
   static const Color onSurface = Color(0xFF141B2B); // Deep Slate
   static const Color onSurfaceVariant = Color(0xFF3E4942); // Muted Sage Body
-  static const Color outline = Color(0xFF6E7A72);
+  static const Color outline = Color(0xFF546058); // Accessible >=4.5:1 on light canvas
   static const Color outlineVariant = Color(0xFFBEC9C0);
 
   // Semantics

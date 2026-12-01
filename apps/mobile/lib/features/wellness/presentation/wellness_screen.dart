@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/widgets/custom_button.dart';
+import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/status_banner.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
@@ -39,6 +40,7 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
   String _selectedMood = 'Calm';
   double _energyLevel = 75;
   bool _isSaving = false;
+  bool _isStatusError = false;
   String? _statusMessage;
   String? _lastSyncedDate;
   String? _lastSyncedHash;
@@ -89,9 +91,9 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
             const Text(
               'JURNAL BIOMETRIK HARIAN',
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
+                letterSpacing: 0.9,
                 color: AppColors.primary,
               ),
             ),
@@ -109,7 +111,11 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
         loading: () => const LoadingIndicator(
           message: 'Memuat catatan kebugaran...',
         ),
-        error: (err, _) => Center(child: Text('Gagal memuat: $err')),
+        error: (err, _) => ErrorStateView(
+          title: 'Gagal Memuat Catatan',
+          error: err,
+          onRetry: () => ref.invalidate(todayHealthLogProvider),
+        ),
         data: (log) {
           final currentHash = log == null
               ? 'null'
@@ -136,18 +142,26 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
             );
           }
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_statusMessage != null) ...[
-                  StatusBanner(
-                    message: _statusMessage!,
-                    type: BannerType.success,
-                  ),
-                  const SizedBox(height: 16),
-                ],
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(scheduleSummaryProvider);
+              final _ = await ref.refresh(todayHealthLogProvider.future);
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_statusMessage != null) ...[
+                    StatusBanner(
+                      message: _statusMessage!,
+                      type: _isStatusError
+                          ? BannerType.error
+                          : BannerType.success,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                 // 0. Adaptive Weight Tracker & Weekly Diet Evaluation
                 const WeightTrackerCard(),
@@ -518,20 +532,23 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
 
                       setState(() {
                         _isSaving = false;
+                        _isStatusError = false;
                         _statusMessage =
                             'Catatan kebugaran berhasil disimpan!';
                       });
                     } catch (e) {
                       setState(() {
                         _isSaving = false;
-                        _statusMessage = 'Gagal menyimpan: $e';
+                        _isStatusError = true;
+                        _statusMessage = friendlyErrorMessage(e);
                       });
                     }
                   },
                 ),
               ],
             ),
-          );
+          ),
+        );
         },
       ),
     );

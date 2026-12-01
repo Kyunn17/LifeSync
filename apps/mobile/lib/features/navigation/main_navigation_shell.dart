@@ -84,62 +84,67 @@ class MainNavigationShell extends StatelessWidget {
                     final item = items[index];
                     final isSelected = currentIndex == index;
                     return Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _onTap(index),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.surfaceContainerLow
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
-                            border: isSelected
-                                ? Border.all(
-                                    color: AppColors.primaryContainer
-                                        .withValues(alpha: 0.18),
-                                  )
-                                : null,
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
+                      child: Semantics(
+                        button: true,
+                        selected: isSelected,
+                        label: item.label,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _onTap(index),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.surfaceContainerLow
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(999),
+                              border: isSelected
+                                  ? Border.all(
                                       color: AppColors.primaryContainer
-                                          .withValues(alpha: 0.12),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                isSelected ? item.activeIcon : item.icon,
-                                size: 22,
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.outline,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
+                                          .withValues(alpha: 0.18),
+                                    )
+                                  : null,
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: AppColors.primaryContainer
+                                            .withValues(alpha: 0.12),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  isSelected ? item.activeIcon : item.icon,
+                                  size: 22,
                                   color: isSelected
                                       ? AppColors.primary
                                       : AppColors.outline,
-                                  letterSpacing: -0.1,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.outline,
+                                    letterSpacing: -0.1,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

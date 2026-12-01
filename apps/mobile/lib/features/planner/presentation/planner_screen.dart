@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/models/schedule_block_model.dart';
+import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../insights/providers/insights_provider.dart';
@@ -61,7 +62,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
           ),
@@ -91,7 +92,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Blok minimal berdurasi 30 menit untuk dibagi.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -116,8 +117,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal membagi blok: $e'),
-            backgroundColor: Colors.redAccent,
+            content: Text('Gagal membagi blok: ${friendlyErrorMessage(e)}'),
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -209,9 +210,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             const Text(
               'RITME SIRKADIAN TUBUH',
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
+                letterSpacing: 0.9,
                 color: AppColors.primary,
               ),
             ),
@@ -266,27 +267,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         loading: () => const LoadingIndicator(
           message: 'Menyelaraskan alokasi waktu 24 jam...',
         ),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline_rounded,
-                  size: 48,
-                  color: Colors.redAccent,
-                ),
-                const SizedBox(height: 12),
-                Text('Gagal memuat jadwal: $err', textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => ref.refresh(scheduleSummaryProvider),
-                  child: const Text('Coba Lagi'),
-                ),
-              ],
-            ),
-          ),
+        error: (err, _) => ErrorStateView(
+          title: 'Gagal Memuat Jadwal',
+          error: err,
+          onRetry: () => ref.refresh(scheduleSummaryProvider),
         ),
         data: (summary) {
           final blocks = summary.blocks;

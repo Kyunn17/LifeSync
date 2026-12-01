@@ -59,7 +59,7 @@ class AppTextTheme {
       bodySmall: GoogleFonts.inter(
         fontSize: 12,
         fontWeight: FontWeight.normal,
-        color: AppColors.outline,
+        color: AppColors.onSurfaceVariant,
         height: 1.4,
       ),
       labelLarge: GoogleFonts.plusJakartaSans(
@@ -70,12 +70,12 @@ class AppTextTheme {
       labelMedium: GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: AppColors.outline,
+        color: AppColors.onSurfaceVariant,
       ),
       labelSmall: GoogleFonts.plusJakartaSans(
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
+        letterSpacing: 0.6,
         color: AppColors.outline,
       ),
     );

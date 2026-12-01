@@ -273,8 +273,8 @@ export async function scanMealWithAi(
   const confidenceVal = payload.confidence;
   const confidence: "high" | "medium" | "low" =
     confidenceVal === "high" ||
-    confidenceVal === "medium" ||
-    confidenceVal === "low"
+      confidenceVal === "medium" ||
+      confidenceVal === "low"
       ? confidenceVal
       : "medium";
 

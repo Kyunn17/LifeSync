@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../providers/insights_provider.dart';
 
@@ -24,9 +25,9 @@ class InsightsScreen extends ConsumerWidget {
             const Text(
               'ANALITIK HOLISTIK',
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
+                letterSpacing: 0.9,
                 color: AppColors.primary,
               ),
             ),
@@ -66,7 +67,11 @@ class InsightsScreen extends ConsumerWidget {
         loading: () => const LoadingIndicator(
           message: 'Menganalisis tren biometrik 7 hari Anda...',
         ),
-        error: (err, _) => Center(child: Text('Gagal memuat: $err')),
+        error: (err, _) => ErrorStateView(
+          title: 'Gagal Memuat Wawasan',
+          error: err,
+          onRetry: () => ref.invalidate(weeklyAnalyticsProvider),
+        ),
         data: (data) {
           if (data.loggedDaysCount == 0 &&
               data.dailySeries.every((s) => s.sleepMinutes == 0)) {
@@ -127,8 +132,11 @@ class InsightsScreen extends ConsumerWidget {
                       (data.avgEnergyLevel / 100.0).clamp(0.0, 1.0) * 30)
                   .round();
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          return RefreshIndicator(
+            onRefresh: () async => ref.refresh(weeklyAnalyticsProvider.future),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -468,7 +476,8 @@ class InsightsScreen extends ConsumerWidget {
                 ],
               ],
             ),
-          );
+          ),
+        );
         },
       ),
     );

@@ -28,64 +28,80 @@ class CalorieTrackerScreen extends ConsumerWidget {
     int currentGoal,
   ) {
     final controller = TextEditingController(text: currentGoal.toString());
+    String? errorText;
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: const Text('Target Kalori Harian'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Sesuaikan pagu kebutuhan energi harian Anda (kkal):',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                suffixText: 'kkal',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+          title: const Text('Target Kalori Harian'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Sesuaikan pagu kebutuhan energi harian Anda (kkal):',
+                style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [1800, 2000, 2200, 2500].map((k) {
-                return ActionChip(
-                  label: Text('$k kkal'),
-                  onPressed: () => controller.text = k.toString(),
-                );
-              }).toList(),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+              const SizedBox(height: 14),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                autofocus: true,
+                decoration: InputDecoration(
+                  suffixText: 'kkal',
+                  errorText: errorText,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onChanged: (_) {
+                  if (errorText != null) {
+                    setDialogState(() => errorText = null);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [1800, 2000, 2200, 2500].map((k) {
+                  return ActionChip(
+                    label: Text('$k kkal'),
+                    onPressed: () {
+                      controller.text = k.toString();
+                      setDialogState(() => errorText = null);
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () {
-              final newGoal = int.tryParse(controller.text.trim());
-              if (newGoal != null && newGoal > 500) {
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: () {
+                final newGoal = int.tryParse(controller.text.trim());
+                if (newGoal == null || newGoal <= 500 || newGoal > 10000) {
+                  setDialogState(() {
+                    errorText = 'Masukkan target antara 501 – 10.000 kkal';
+                  });
+                  return;
+                }
                 ref
                     .read(dailyNutritionProvider.notifier)
                     .updateCalorieGoal(newGoal);
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('Simpan Target'),
-          ),
-        ],
+                Navigator.pop(ctx);
+              },
+              child: const Text('Simpan Target'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -139,9 +155,9 @@ class CalorieTrackerScreen extends ConsumerWidget {
             const Text(
               'KESEIMBANGAN METABOLIK',
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
+                letterSpacing: 0.9,
                 color: AppColors.primary,
               ),
             ),
@@ -218,7 +234,7 @@ class CalorieTrackerScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Hari Sebelumnya',
                   icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: () => _changeDate(ref, -1),
                 ),
@@ -252,7 +268,7 @@ class CalorieTrackerScreen extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Hari Berikutnya',
                   icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: () => _changeDate(ref, 1),
                 ),
