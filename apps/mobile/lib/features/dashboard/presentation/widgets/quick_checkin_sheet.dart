@@ -128,7 +128,7 @@ class _QuickCheckinSheetState extends ConsumerState<QuickCheckinSheet> {
               children: kMoodTypes.map((mood) {
                 final isSelected = _selectedMood == mood;
                 return ChoiceChip(
-                  label: Text(mood),
+                  label: Text(moodDisplayLabel(mood)),
                   selected: isSelected,
                   selectedColor: AppColors.secondaryContainer,
                   labelStyle: TextStyle(

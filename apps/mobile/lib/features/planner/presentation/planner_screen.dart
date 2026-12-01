@@ -192,7 +192,24 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     final theme = Theme.of(context);
     final selectedDate = ref.watch(selectedDateProvider);
     final summaryAsync = ref.watch(scheduleSummaryProvider);
+    final pendingSlug = ref.watch(pendingScheduleCategorySlugProvider);
     final selectedDt = DateTime.tryParse(selectedDate) ?? DateTime.now();
+
+    if (pendingSlug != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(pendingScheduleCategorySlugProvider.notifier).state = null;
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => AddScheduleSheet(
+            date: selectedDate,
+            prefillCategorySlug: pendingSlug,
+          ),
+        );
+      });
+    }
 
     final displayDate = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(
       selectedDt,

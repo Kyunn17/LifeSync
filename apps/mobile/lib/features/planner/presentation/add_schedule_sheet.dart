@@ -14,6 +14,7 @@ class AddScheduleSheet extends ConsumerStatefulWidget {
   final ScheduleBlockModel? initialBlock;
   final String? prefillStartTime;
   final String? prefillEndTime;
+  final String? prefillCategorySlug;
 
   const AddScheduleSheet({
     super.key,
@@ -21,6 +22,7 @@ class AddScheduleSheet extends ConsumerStatefulWidget {
     this.initialBlock,
     this.prefillStartTime,
     this.prefillEndTime,
+    this.prefillCategorySlug,
   });
 
   @override
@@ -236,7 +238,15 @@ class _AddScheduleSheetState extends ConsumerState<AddScheduleSheet> {
                 error: (e, _) => Text('Gagal memuat kategori: $e'),
                 data: (cats) {
                   if (_selectedCategoryId == null && cats.isNotEmpty) {
-                    _selectedCategoryId = cats.first.id;
+                    if (widget.prefillCategorySlug != null) {
+                      final matched = cats.where(
+                        (c) => c.slug == widget.prefillCategorySlug,
+                      );
+                      _selectedCategoryId =
+                          matched.isNotEmpty ? matched.first.id : cats.first.id;
+                    } else {
+                      _selectedCategoryId = cats.first.id;
+                    }
                   }
 
                   return SizedBox(

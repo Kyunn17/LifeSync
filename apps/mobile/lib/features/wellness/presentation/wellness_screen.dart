@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../shared/widgets/active_date_banner.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
@@ -26,6 +27,19 @@ const List<String> kMoodTypes = [
   'Fatigued',
   'Restless',
 ];
+
+const Map<String, String> kMoodLabels = {
+  'Peaceful': 'Damai',
+  'Motivated': 'Termotivasi',
+  'Calm': 'Tenang',
+  'Focused': 'Fokus',
+  'Vibrant': 'Bersemangat',
+  'Steady': 'Stabil',
+  'Fatigued': 'Lelah',
+  'Restless': 'Gelisah',
+};
+
+String moodDisplayLabel(String mood) => kMoodLabels[mood] ?? mood;
 
 class WellnessScreen extends ConsumerStatefulWidget {
   const WellnessScreen({super.key});
@@ -153,6 +167,7 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const ActiveDateBanner(),
                   if (_statusMessage != null) ...[
                     StatusBanner(
                       message: _statusMessage!,
@@ -185,7 +200,12 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
                         helperText:
                             'Mengikuti Jadwal 24 Jam ($scheduledSleepMinutes menit)',
                         accentColor: AppColors.tertiary,
-                        onOpenPlanner: () => context.go('/planner'),
+                        onOpenPlanner: () {
+                          ref
+                              .read(pendingScheduleCategorySlugProvider.notifier)
+                              .state = 'sleep';
+                          context.go('/planner');
+                        },
                       ),
                       const SizedBox(height: 14),
                       _buildValueHeader(
@@ -222,7 +242,12 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
                         value: '$scheduledExerciseMinutes Menit',
                         helperText: 'Otomatis dari Jadwal 24 Jam',
                         accentColor: AppColors.primary,
-                        onOpenPlanner: () => context.go('/planner'),
+                        onOpenPlanner: () {
+                          ref
+                              .read(pendingScheduleCategorySlugProvider.notifier)
+                              .state = 'sleep';
+                          context.go('/planner');
+                        },
                       ),
                       const SizedBox(height: 14),
                       _buildValueHeader(
@@ -457,7 +482,7 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
                         children: kMoodTypes.map((mood) {
                           final isSelected = _selectedMood == mood;
                           return ChoiceChip(
-                            label: Text(mood),
+                            label: Text(moodDisplayLabel(mood)),
                             selected: isSelected,
                             selectedColor:
                                 AppColors.secondaryFixed.withValues(alpha: 0.6),

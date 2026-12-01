@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../shared/widgets/active_date_banner.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../insights/providers/insights_provider.dart';
+import '../../planner/providers/planner_provider.dart';
+import '../../wellness/presentation/wellness_screen.dart';
 import '../../wellness/providers/pushup_provider.dart';
 import '../../wellness/providers/step_counter_provider.dart';
 import '../../wellness/providers/wellness_provider.dart';
@@ -164,6 +167,7 @@ class DashboardScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const ActiveDateBanner(),
                   // 1. Skor Harmoni Bio-Ritme Hero Bento Card
                   _buildBalanceScoreCard(
                     context,
@@ -239,7 +243,15 @@ class DashboardScreen extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: InkWell(
-                                  onTap: () => context.go('/planner'),
+                                  onTap: () {
+                                    ref
+                                        .read(
+                                          pendingScheduleCategorySlugProvider
+                                              .notifier,
+                                        )
+                                        .state = 'sleep';
+                                    context.go('/planner');
+                                  },
                                   borderRadius: BorderRadius.circular(24),
                                   child: _buildVitalCard(
                                     context,
@@ -293,7 +305,15 @@ class DashboardScreen extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: InkWell(
-                                  onTap: () => context.go('/planner'),
+                                  onTap: () {
+                                    ref
+                                        .read(
+                                          pendingScheduleCategorySlugProvider
+                                              .notifier,
+                                        )
+                                        .state = 'exercise';
+                                    context.go('/planner');
+                                  },
                                   borderRadius: BorderRadius.circular(24),
                                   child: _buildVitalCard(
                                     context,
@@ -337,7 +357,7 @@ class DashboardScreen extends ConsumerWidget {
                                         Icons.sentiment_very_satisfied_rounded,
                                     accentColor: const Color(0xFFD97706),
                                     badgeBg: const Color(0xFFFEF3C7),
-                                    value: wellness.mood,
+                                    value: moodDisplayLabel(wellness.mood),
                                     target: 'Energi ${wellness.energyLevel}%',
                                     progress: (wellness.energyLevel / 100.0)
                                         .clamp(0.0, 1.0),
@@ -361,16 +381,8 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // 7. AI Push-Up Counter Hero Banner
-                  _buildPushupStreakBanner(context, pushupStats),
-                  const SizedBox(height: 14),
-
-                  // 8. Target Kalori & Nutrisi Bento Card
-                  _buildCalorieTrackerBanner(context, nutrition),
-                  const SizedBox(height: 14),
-
-                  // 9. Latihan Napas 1 Menit (Box Breathing)
-                  _buildBreathingBanner(context),
+                  // 7. Aksi Cepat Ringkas (Push-Up AI • Kalori • Napas 1m)
+                  _buildQuickActionsRow(context, pushupStats, nutrition),
                   const SizedBox(height: 18),
 
                   // 10. Kebiasaan Hari Ini (Habit Checklist)
@@ -1058,175 +1070,94 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPushupStreakBanner(BuildContext context, PushupStatsState stats) {
-    return InkWell(
-      onTap: () => context.push('/pushup-counter'),
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.22),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+  Widget _buildQuickActionsRow(
+    BuildContext context,
+    PushupStatsState stats,
+    DailyNutritionState nutrition,
+  ) {
+    final consumed = nutrition.consumedCalories.round();
+    final target = nutrition.targetCalories;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Aksi Cepat',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.onSurface,
+              ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: 10),
+        Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.local_fire_department_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${stats.currentStreak} Hari Streak',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  'Rekor Terbaik: ${stats.bestSessionReps} Reps',
-                  style: TextStyle(
-                    color: AppColors.secondaryFixed.withValues(alpha: 0.95),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Target Push-Up AI',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
+            Expanded(
+              child: _buildQuickActionTile(
+                context: context,
+                title: 'Push-Up AI',
+                value: '${stats.todayReps} reps',
+                subtitle: '${stats.currentStreak}h streak',
+                icon: Icons.videocam_rounded,
+                accentColor: AppColors.primary,
+                iconBg: AppColors.secondaryFixed.withValues(alpha: 0.55),
+                onTap: () => context.push('/pushup-counter'),
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              'Deteksi postur tubuh real-time dengan kamera ML Kit Pose.',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.82),
-                fontSize: 12,
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildQuickActionTile(
+                context: context,
+                title: 'Kalori',
+                value: '$consumed kkal',
+                subtitle: 'Target $target',
+                icon: Icons.restaurant_rounded,
+                accentColor: const Color(0xFFD97706),
+                iconBg: const Color(0xFFFEF3C7),
+                onTap: () => context.push('/calorie-tracker'),
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'CAPAIAN HARI INI',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      Text(
-                        '${stats.todayReps} Reps',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.videocam_rounded,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Mulai Latihan AI',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildQuickActionTile(
+                context: context,
+                title: 'Napas 1m',
+                value: 'Box Breath',
+                subtitle: 'Fokus & Tenang',
+                icon: Icons.self_improvement_rounded,
+                accentColor: AppColors.tertiary,
+                iconBg: AppColors.tertiaryFixed,
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (_) => const BreathingExerciseDialog(),
+                  );
+                },
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
-  Widget _buildCalorieTrackerBanner(
-    BuildContext context,
-    DailyNutritionState nutrition,
-  ) {
-    final theme = Theme.of(context);
-    final consumed = nutrition.consumedCalories.round();
-    final target = nutrition.targetCalories;
-    final progress = nutrition.calorieProgress.clamp(0.0, 1.0);
-    final pct = (progress * 100).round();
-
+  Widget _buildQuickActionTile({
+    required BuildContext context,
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+    required Color accentColor,
+    required Color iconBg,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
-      onTap: () => context.push('/calorie-tracker'),
-      borderRadius: BorderRadius.circular(24),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: AppColors.bentoShadow,
           border: Border.all(
             color: AppColors.outlineVariant.withValues(alpha: 0.25),
@@ -1235,251 +1166,50 @@ class DashboardScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.restaurant_rounded,
-                    size: 20,
-                    color: Color(0xFFD97706),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Target Kalori & Nutrisi',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        nutrition.meals.isEmpty
-                            ? 'Katalog Nusantara & Open Food Facts'
-                            : '${nutrition.meals.length} makanan • Sisa ${nutrition.remainingCalories.round()} kkal',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Text(
-                  'Rincian →',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '$consumed',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    Text(
-                      ' / $target kkal',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  '$pct% Terpenuhi',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFD97706),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 7,
-                backgroundColor: AppColors.surfaceContainerLow,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  nutrition.calorieProgress > 1.0
-                      ? AppColors.error
-                      : const Color(0xFFF59E0B),
-                ),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
               ),
+              child: Icon(icon, size: 19, color: accentColor),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                _buildMacroMiniPill(
-                  'PRO',
-                  '${nutrition.consumedProteins.round()}g',
-                  AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                _buildMacroMiniPill(
-                  'KAR',
-                  '${nutrition.consumedCarbs.round()}g',
-                  const Color(0xFF0284C7),
-                ),
-                const SizedBox(width: 8),
-                _buildMacroMiniPill(
-                  'LEM',
-                  '${nutrition.consumedFat.round()}g',
-                  const Color(0xFFD97706),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMacroMiniPill(String label, String val, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+            const SizedBox(height: 10),
             Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-            Text(
-              val,
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: AppColors.onSurface,
               ),
             ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: accentColor,
+              ),
+            ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildBreathingBanner(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.surfaceContainerLow,
-            AppColors.tertiaryFixed.withValues(alpha: 0.45),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColors.tertiary.withValues(alpha: 0.15),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: AppColors.bentoShadow,
-            ),
-            child: const Icon(
-              Icons.self_improvement_rounded,
-              size: 26,
-              color: AppColors.tertiary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'PENENANG PIKIRAN',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.7,
-                    color: AppColors.tertiary,
-                  ),
-                ),
-                Text(
-                  'Latihan Pernapasan 1 Menit',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Turunkan kortisol & pulihkan fokus dengan Box Breathing.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              backgroundColor: AppColors.primary,
-            ),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (_) => const BreathingExerciseDialog(),
-              );
-            },
-            child: const Text(
-              'Mulai',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1493,10 +1223,10 @@ class DashboardScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     final bool sleepDone =
-        wellness.sleepDurationMinutes >= (goals.dailySleepGoalMinutes * 0.85);
+        schedule.scheduledSleepMinutes >= (goals.dailySleepGoalMinutes * 0.85);
     final bool waterDone =
         wellness.waterIntakeMl >= (goals.dailyWaterGoalMl * 0.7);
-    final bool movementDone = wellness.exerciseDurationMinutes >= 20;
+    final bool movementDone = schedule.scheduledExerciseMinutes >= 20;
     final bool scheduleDone = schedule.allocatedMinutes >= 480;
     final bool moodDone = wellness.mood != null && wellness.mood != 'Calm';
 

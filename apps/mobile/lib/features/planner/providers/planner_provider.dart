@@ -21,3 +21,6 @@ final scheduleSummaryProvider = FutureProvider.autoDispose<DailyScheduleSummaryM
   return await repository.getScheduleForDate(date);
 });
 
+/// Optional category slug ('sleep', 'exercise') used when deep-linking to Planner.
+final pendingScheduleCategorySlugProvider = StateProvider<String?>((ref) => null);
+
