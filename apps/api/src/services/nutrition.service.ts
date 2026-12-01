@@ -204,6 +204,7 @@ export async function scanMealWithAi(
       headers: {
         "Content-Type": "application/json",
         "Bypass-Tunnel-Reminder": "1",
+        "ngrok-skip-browser-warning": "1",
       },
       body: JSON.stringify({
         imageBase64: input.imageBase64 ?? "",
