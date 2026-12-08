@@ -6,12 +6,12 @@ export interface VerificationAttempt {
   email: string;
   sent: boolean;
   error: string | null;
-  code?: string;
-  verificationUrl: string;
   updatedAt: string;
 }
 
 const verificationAttempts = new Map<string, VerificationAttempt>();
+const otpFailureCounts = new Map<string, number>();
+const MAX_OTP_ATTEMPTS = 5;
 
 export function getVerificationAttempt(
   email: string
@@ -23,8 +23,10 @@ export async function generateAndSaveVerificationCode(
   email: string
 ): Promise<string> {
   const normalizedEmail = email.trim().toLowerCase();
-  const code = Math.floor(10000 + Math.random() * 90000).toString(); // 5 digit code (10000 - 99999)
+  const code = randomInt(10000, 100000).toString(); // 5 digit code (10000 - 99999)
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 menit
+
+  otpFailureCounts.delete(normalizedEmail);
 
   try {
     const db = getDb();
@@ -35,7 +37,7 @@ export async function generateAndSaveVerificationCode(
 
     // Simpan kode 5-digit baru
     await db.insert(verification).values({
-      id: `code_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: `code_${Date.now()}_${randomBytes(4).toString("hex")}`,
       identifier: normalizedEmail,
       value: code,
       expiresAt,
@@ -57,7 +59,7 @@ export async function verifyOtpCode({
   const normalizedEmail = email.trim().toLowerCase();
   const cleanCode = code.trim();
 
-  if (!cleanCode || cleanCode.length !== 5) {
+  if (!/^\d{5}$/.test(cleanCode)) {
     return {
       success: false,
       error: "Kode verifikasi harus terdiri dari 5 digit angka.",
@@ -80,11 +82,26 @@ export async function verifyOtpCode({
       );
 
     if (!records.length) {
+      const fails = (otpFailureCounts.get(normalizedEmail) ?? 0) + 1;
+      if (fails >= MAX_OTP_ATTEMPTS) {
+        otpFailureCounts.delete(normalizedEmail);
+        await db
+          .delete(verification)
+          .where(eq(verification.identifier, normalizedEmail));
+        return {
+          success: false,
+          error:
+            "Terlalu banyak percobaan salah. Silakan minta kode verifikasi baru.",
+        };
+      }
+      otpFailureCounts.set(normalizedEmail, fails);
       return {
         success: false,
         error: "Kode verifikasi salah atau sudah kadaluarsa (berlaku 15 menit).",
       };
     }
+
+    otpFailureCounts.delete(normalizedEmail);
 
     // Kode valid! Aktifkan email user di database
     await db
@@ -229,14 +246,12 @@ export async function sendVerificationEmail({
 
   if (!env.BREVO_API_KEY) {
     console.warn(
-      `[EmailService] BREVO_API_KEY is not configured. Verification code for ${email}: ${code}`
+      `[EmailService] BREVO_API_KEY is not configured. Could not send verification email to ${normalizedEmail}.`
     );
     verificationAttempts.set(normalizedEmail, {
       email: normalizedEmail,
       sent: false,
-      code,
       error: "BREVO_API_KEY belum dikonfigurasi.",
-      verificationUrl: url,
       updatedAt: new Date().toISOString(),
     });
     return false;
@@ -252,14 +267,12 @@ export async function sendVerificationEmail({
 
     if (result.ok) {
       console.log(
-        `[EmailService] 5-digit verification email (${code}) successfully sent to ${email} via Brevo (ID: ${result.messageId})`
+        `[EmailService] 5-digit verification email successfully sent to ${normalizedEmail} via Brevo (ID: ${result.messageId})`
       );
       verificationAttempts.set(normalizedEmail, {
         email: normalizedEmail,
         sent: true,
-        code,
         error: null,
-        verificationUrl: url,
         updatedAt: new Date().toISOString(),
       });
       return true;
@@ -269,9 +282,7 @@ export async function sendVerificationEmail({
     verificationAttempts.set(normalizedEmail, {
       email: normalizedEmail,
       sent: false,
-      code,
       error: result.error || "Gagal mengirim email via Brevo.",
-      verificationUrl: url,
       updatedAt: new Date().toISOString(),
     });
     return false;
@@ -280,9 +291,7 @@ export async function sendVerificationEmail({
     verificationAttempts.set(normalizedEmail, {
       email: normalizedEmail,
       sent: false,
-      code,
       error: err instanceof Error ? err.message : "Gagal mengirim email.",
-      verificationUrl: url,
       updatedAt: new Date().toISOString(),
     });
     return false;
@@ -369,6 +378,8 @@ export async function generateAndSavePasswordResetCode(
   const identifier = resetOtpIdentifier(email);
   const code = randomInt(10000, 100000).toString(); // 5 digit code (10000 - 99999)
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 menit
+
+  otpFailureCounts.delete(identifier);
 
   const db = getDb();
   await db.delete(verification).where(eq(verification.identifier, identifier));
@@ -513,11 +524,24 @@ export async function verifyPasswordResetOtp({
       );
 
     if (!records.length) {
+      const fails = (otpFailureCounts.get(otpId) ?? 0) + 1;
+      if (fails >= MAX_OTP_ATTEMPTS) {
+        otpFailureCounts.delete(otpId);
+        await db.delete(verification).where(eq(verification.identifier, otpId));
+        return {
+          success: false,
+          error:
+            "Terlalu banyak percobaan salah. Silakan minta kode OTP reset baru.",
+        };
+      }
+      otpFailureCounts.set(otpId, fails);
       return {
         success: false,
         error: "Kode OTP salah atau sudah kadaluarsa (berlaku 15 menit).",
       };
     }
+
+    otpFailureCounts.delete(otpId);
 
     // Consume OTP and issue short-lived resetToken (10 minutes)
     await db.delete(verification).where(eq(verification.identifier, otpId));

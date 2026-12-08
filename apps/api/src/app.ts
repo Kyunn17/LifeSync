@@ -7,11 +7,23 @@ import { auth } from "./config/auth";
 import { apiRouter } from "./routes";
 import { openApiDocument } from "./docs/openapi";
 import { errorHandler } from "./middleware/validate";
+import { createRateLimiter } from "./middleware/rate-limit";
 import { sendError } from "./utils/response";
 
 export function createApp() {
   const app = express();
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+
   const authHandler = toNodeHandler(auth);
+
+  // Baseline security headers
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    next();
+  });
 
   app.use(
     cors({
@@ -22,7 +34,15 @@ export function createApp() {
     })
   );
 
+  const authRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 30,
+    message: "Terlalu banyak percobaan autentikasi. Silakan coba lagi dalam 15 menit.",
+  });
+
   // Mount Better Auth handler before express.json() middleware
+  app.all("/api/auth/sign-in/*", authRateLimiter);
+  app.all("/api/auth/sign-up/*", authRateLimiter);
   app.all("/api/auth/*", (req, res) => {
     void authHandler(
       req as unknown as Parameters<typeof authHandler>[0],
@@ -38,8 +58,12 @@ export function createApp() {
       service: "LifeSync Wellness API",
       status: "online",
       version: "0.2.0",
-      documentation: "/api/docs",
-      openApiSpec: "/api/openapi.json",
+      ...(env.NODE_ENV !== "production"
+        ? {
+            documentation: "/api/docs",
+            openApiSpec: "/api/openapi.json",
+          }
+        : {}),
       healthCheck: "/api/health-check",
     });
   };
@@ -47,21 +71,23 @@ export function createApp() {
   app.get("/", rootHandler);
   app.get("/api", rootHandler);
 
-  // OpenAPI JSON Spec & Scalar Interactive API Reference
-  app.get(["/openapi.json", "/api/openapi.json"], (_req, res) => {
-    res.json(openApiDocument);
-  });
+  // OpenAPI JSON Spec & Scalar Interactive API Reference (non-production only)
+  if (env.NODE_ENV !== "production") {
+    app.get(["/openapi.json", "/api/openapi.json"], (_req, res) => {
+      res.json(openApiDocument);
+    });
 
-  const scalarHandler = apiReference({
-    content: openApiDocument,
-    theme: "kepler",
-    pageTitle: "LifeSync Wellness API Reference",
-    metaData: {
-      title: "LifeSync Wellness API — Scalar Reference",
-    },
-  });
+    const scalarHandler = apiReference({
+      content: openApiDocument,
+      theme: "kepler",
+      pageTitle: "LifeSync Wellness API Reference",
+      metaData: {
+        title: "LifeSync Wellness API — Scalar Reference",
+      },
+    });
 
-  app.use(["/docs", "/api/docs"], scalarHandler);
+    app.use(["/docs", "/api/docs"], scalarHandler);
+  }
 
   app.use("/api", apiRouter);
 

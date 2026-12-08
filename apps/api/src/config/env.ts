@@ -68,3 +68,12 @@ const envSchema = z.object({
 });
 
 export const env = envSchema.parse(process.env);
+
+if (
+  env.NODE_ENV === "production" &&
+  env.BETTER_AUTH_SECRET === "dev-secret-change-in-production-32chars"
+) {
+  throw new Error(
+    "[Security] BETTER_AUTH_SECRET must be explicitly configured with a strong secret in production."
+  );
+}

@@ -3,6 +3,7 @@ import { sendSuccess, sendError } from "../utils/response";
 import { DEFAULT_ACTIVITY_CATEGORIES } from "@lifesync/shared";
 import { getDb, user, account, session, eq, and } from "@lifesync/db";
 import { auth } from "../config/auth";
+import { createRateLimiter } from "../middleware/rate-limit";
 import {
   getVerificationAttempt,
   verifyOtpCode,
@@ -27,6 +28,31 @@ import { nutritionRouter } from "./nutrition.routes";
 
 export const apiRouter = Router();
 
+const emailOrIpKey = (req: import("express").Request) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  const email =
+    typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+  return email ? `${ip}:${email}` : ip;
+};
+
+const otpSendLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 5,
+  message:
+    "Terlalu banyak permintaan kode OTP. Silakan tunggu 15 menit sebelum mencoba lagi.",
+  keyGenerator: emailOrIpKey,
+});
+
+const otpVerifyLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 10,
+  message:
+    "Terlalu banyak percobaan verifikasi OTP. Silakan tunggu 15 menit.",
+  keyGenerator: emailOrIpKey,
+});
+
 apiRouter.get("/health-check", (_req, res) => {
   sendSuccess(res, {
     service: "LifeSync Wellness API",
@@ -46,12 +72,19 @@ apiRouter.get("/verification-status", (req, res) => {
   }
   const attempt = getVerificationAttempt(email);
   sendSuccess(res, {
-    attempt,
+    attempt: attempt
+      ? {
+          email: attempt.email,
+          sent: attempt.sent,
+          error: attempt.error,
+          updatedAt: attempt.updatedAt,
+        }
+      : null,
   });
 });
 
-// Verifikasi kode 5 digit dari form web
-apiRouter.post("/verify-code", async (req, res, next) => {
+// Verifikasi kode 5 digit dari form web/mobile
+apiRouter.post("/verify-code", otpVerifyLimiter, async (req, res, next) => {
   try {
     const email =
       typeof req.body?.email === "string"
@@ -82,7 +115,7 @@ apiRouter.post("/verify-code", async (req, res, next) => {
 });
 
 // Kirim ulang kode 5 digit baru ke email
-apiRouter.post("/resend-code", async (req, res, next) => {
+apiRouter.post("/resend-code", otpSendLimiter, async (req, res, next) => {
   try {
     const email =
       typeof req.body?.email === "string"
@@ -116,48 +149,8 @@ apiRouter.post("/resend-code", async (req, res, next) => {
   }
 });
 
-// Bypass langsung (opsional)
-apiRouter.post("/verify-direct", async (req, res, next) => {
-  try {
-    const email =
-      typeof req.body?.email === "string"
-        ? req.body.email.trim().toLowerCase()
-        : "";
-    if (!email) {
-      sendError(res, 400, "BAD_REQUEST", "Email is required");
-      return;
-    }
-
-    const db = getDb();
-    const updated = await db
-      .update(user)
-      .set({
-        emailVerified: true,
-        updatedAt: new Date(),
-      } as any)
-      .where(eq(user.email, email))
-      .returning({
-        id: user.id,
-        email: user.email,
-        emailVerified: user.emailVerified,
-      });
-
-    if (!updated.length) {
-      sendError(res, 404, "NOT_FOUND", "User with that email was not found");
-      return;
-    }
-
-    sendSuccess(res, {
-      verified: true,
-      user: updated[0],
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
 // 1. Request OTP 5-digit lupa kata sandi via Brevo
-apiRouter.post("/forgot-password/request", async (req, res, next) => {
+apiRouter.post("/forgot-password/request", otpSendLimiter, async (req, res, next) => {
   try {
     const email =
       typeof req.body?.email === "string"
@@ -178,7 +171,12 @@ apiRouter.post("/forgot-password/request", async (req, res, next) => {
 
     const foundUser = foundUsers[0];
     if (!foundUser) {
-      sendError(res, 404, "USER_NOT_FOUND", "Email tidak terdaftar di LifeSync.");
+      // Prevent email enumeration while keeping UX consistent
+      sendSuccess(res, {
+        sent: true,
+        message:
+          "Jika email terdaftar dengan login kata sandi, kode OTP 5 digit telah dikirim ke email Anda.",
+      });
       return;
     }
 
@@ -191,12 +189,11 @@ apiRouter.post("/forgot-password/request", async (req, res, next) => {
       .limit(1);
 
     if (!credentialAccounts.length) {
-      sendError(
-        res,
-        400,
-        "NO_PASSWORD_ACCOUNT",
-        "Akun ini tidak menggunakan login kata sandi."
-      );
+      sendSuccess(res, {
+        sent: true,
+        message:
+          "Jika email terdaftar dengan login kata sandi, kode OTP 5 digit telah dikirim ke email Anda.",
+      });
       return;
     }
 
@@ -217,7 +214,8 @@ apiRouter.post("/forgot-password/request", async (req, res, next) => {
 
     sendSuccess(res, {
       sent: true,
-      message: "Kode OTP 5 digit telah dikirim ke email Anda.",
+      message:
+        "Jika email terdaftar dengan login kata sandi, kode OTP 5 digit telah dikirim ke email Anda.",
     });
   } catch (err) {
     next(err);
@@ -225,7 +223,7 @@ apiRouter.post("/forgot-password/request", async (req, res, next) => {
 });
 
 // 2. Verifikasi OTP 5-digit lupa kata sandi dan terbitkan resetToken sementara
-apiRouter.post("/forgot-password/verify-otp", async (req, res, next) => {
+apiRouter.post("/forgot-password/verify-otp", otpVerifyLimiter, async (req, res, next) => {
   try {
     const email =
       typeof req.body?.email === "string"
@@ -266,7 +264,7 @@ apiRouter.post("/forgot-password/verify-otp", async (req, res, next) => {
 });
 
 // 3. Simpan kata sandi baru memakai hasher Better Auth & hapus sesi lama
-apiRouter.post("/forgot-password/reset", async (req, res, next) => {
+apiRouter.post("/forgot-password/reset", otpVerifyLimiter, async (req, res, next) => {
   try {
     const email =
       typeof req.body?.email === "string"
