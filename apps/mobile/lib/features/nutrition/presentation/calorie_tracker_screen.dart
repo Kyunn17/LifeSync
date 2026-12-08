@@ -19,7 +19,6 @@ class CalorieTrackerScreen extends ConsumerWidget {
     final newDt = dt.add(Duration(days: deltaDays));
     final newDateStr = DateFormat('yyyy-MM-dd').format(newDt);
     ref.read(selectedDateProvider.notifier).state = newDateStr;
-    ref.read(dailyNutritionProvider.notifier).loadDailyMeals(newDateStr);
   }
 
   void _openCalorieGoalDialog(

@@ -23,13 +23,29 @@ final _shellNavigatorWellness = GlobalKey<NavigatorState>();
 final _shellNavigatorInsights = GlobalKey<NavigatorState>();
 final _shellNavigatorProfile = GlobalKey<NavigatorState>();
 
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref.listen<AuthState>(authStateProvider, (previous, next) {
+    final statusChanged = previous?.status != next.status;
+    final onboardingChanged =
+        previous?.user?.profile?.onboardingCompleted !=
+        next.user?.profile?.onboardingCompleted;
+    if (statusChanged || onboardingChanged) {
+      refreshNotifier.refresh();
+    }
+  });
+  ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/dashboard',
+    refreshListenable: refreshNotifier,
     redirect: (context, state) {
+      final authState = ref.read(authStateProvider);
       final status = authState.status;
       final path = state.uri.path;
 

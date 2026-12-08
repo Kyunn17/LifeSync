@@ -126,6 +126,8 @@ class StepCounterNotifier extends StateNotifier<StepCounterState>
   int _lastSyncedSteps = -1;
   bool _isSyncing = false;
   bool _observerAttached = false;
+  DateTime? _lastSyncAttemptAt;
+  DateTime? _lastReconcileAt;
 
   static const _prefDateKey = 'lifesync_step_date';
   static const _prefLastHardwareStepsKey = 'lifesync_step_last_hardware';
@@ -217,6 +219,13 @@ class StepCounterNotifier extends StateNotifier<StepCounterState>
   }
 
   Future<void> _reconcileWithBackend() async {
+    final now = DateTime.now();
+    if (_lastReconcileAt != null &&
+        now.difference(_lastReconcileAt!).inSeconds < 30) {
+      return;
+    }
+    _lastReconcileAt = now;
+
     try {
       final wellnessRepo = _ref.read(wellnessRepositoryProvider);
       final currentLog = await wellnessRepo.getHealthLog(_todayStr);
@@ -450,8 +459,11 @@ class StepCounterNotifier extends StateNotifier<StepCounterState>
       _persistStepState(result.savedDate, _todaySteps, _lastHardwareSteps),
     );
 
-    // Auto-sync to backend every 25 new steps
+    // Auto-sync to backend every 25 new steps, with a 60s failure/rate backoff
+    final canAutoSync = _lastSyncAttemptAt == null ||
+        DateTime.now().difference(_lastSyncAttemptAt!).inSeconds >= 60;
     if (_todaySteps > 0 &&
+        canAutoSync &&
         (_lastSyncedSteps == -1 || (_todaySteps - _lastSyncedSteps) >= 25)) {
       unawaited(syncStepsToBackend(stepsOverride: _todaySteps));
     }
@@ -462,6 +474,7 @@ class StepCounterNotifier extends StateNotifier<StepCounterState>
     final localSteps = (stepsOverride ?? _todaySteps).clamp(0, 200000);
 
     _isSyncing = true;
+    _lastSyncAttemptAt = DateTime.now();
     try {
       final today = _todayStr;
       final wellnessRepo = _ref.read(wellnessRepositoryProvider);

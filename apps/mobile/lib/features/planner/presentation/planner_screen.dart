@@ -22,6 +22,32 @@ class PlannerScreen extends ConsumerStatefulWidget {
 class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   String _selectedCategoryFilter = 'ALL';
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pendingSlug = ref.read(pendingScheduleCategorySlugProvider);
+      if (pendingSlug != null) {
+        _consumeAndOpenPendingSheet(pendingSlug);
+      }
+    });
+  }
+
+  void _consumeAndOpenPendingSheet(String slug) {
+    ref.read(pendingScheduleCategorySlugProvider.notifier).state = null;
+    final selectedDate = ref.read(selectedDateProvider);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddScheduleSheet(
+        date: selectedDate,
+        prefillCategorySlug: slug,
+      ),
+    );
+  }
+
   Future<void> _pickCalendarDate() async {
     final currentStr = ref.read(selectedDateProvider);
     final currentDt = DateTime.tryParse(currentStr) ?? DateTime.now();
@@ -189,27 +215,18 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(pendingScheduleCategorySlugProvider, (previous, next) {
+      if (next != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _consumeAndOpenPendingSheet(next);
+        });
+      }
+    });
+
     final theme = Theme.of(context);
     final selectedDate = ref.watch(selectedDateProvider);
     final summaryAsync = ref.watch(scheduleSummaryProvider);
-    final pendingSlug = ref.watch(pendingScheduleCategorySlugProvider);
     final selectedDt = DateTime.tryParse(selectedDate) ?? DateTime.now();
-
-    if (pendingSlug != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        ref.read(pendingScheduleCategorySlugProvider.notifier).state = null;
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => AddScheduleSheet(
-            date: selectedDate,
-            prefillCategorySlug: pendingSlug,
-          ),
-        );
-      });
-    }
 
     final displayDate = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(
       selectedDt,

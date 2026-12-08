@@ -1,5 +1,6 @@
 import 'dart:developer';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../config/app_config.dart';
 import '../storage/secure_storage_service.dart';
 
@@ -36,15 +37,22 @@ class ApiClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
 
-          log('[Dio] Request: ${options.method} ${options.uri}');
+          if (kDebugMode) {
+            log('[Dio] Request: ${options.method} ${options.uri}');
+          }
           return handler.next(options);
         },
         onResponse: (response, handler) async {
-          // Extract set-cookie from Better Auth response
+          // Extract only name=value pairs from set-cookie headers
           final setCookieHeaders = response.headers['set-cookie'];
           if (setCookieHeaders != null && setCookieHeaders.isNotEmpty) {
-            final fullCookie = setCookieHeaders.join('; ');
-            await secureStorage.saveCookie(fullCookie);
+            final cookiePairs = setCookieHeaders
+                .map((header) => header.split(';').first.trim())
+                .where((pair) => pair.contains('='))
+                .toList();
+            if (cookiePairs.isNotEmpty) {
+              await secureStorage.saveCookie(cookiePairs.join('; '));
+            }
           }
 
           // If auth endpoint returns a token in data
@@ -55,11 +63,15 @@ class ApiClient {
             }
           }
 
-          log('[Dio] Response [${response.statusCode}]: ${response.requestOptions.uri}');
+          if (kDebugMode) {
+            log('[Dio] Response [${response.statusCode}]: ${response.requestOptions.uri}');
+          }
           return handler.next(response);
         },
         onError: (DioException error, handler) {
-          log('[Dio] Error [${error.response?.statusCode}]: ${error.message}');
+          if (kDebugMode) {
+            log('[Dio] Error [${error.response?.statusCode}]: ${error.message}');
+          }
           return handler.next(error);
         },
       ),
