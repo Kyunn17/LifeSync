@@ -444,7 +444,7 @@ class _WellnessScreenState extends ConsumerState<WellnessScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
-                          onPressed: () => context.push('/calorie-tracker'),
+                          onPressed: () => context.go('/calorie-tracker'),
                           icon: const Icon(
                             Icons.add_circle_outline_rounded,
                             size: 18,

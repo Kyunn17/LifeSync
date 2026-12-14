@@ -13,7 +13,6 @@ import '../../wellness/presentation/wellness_screen.dart';
 import '../../wellness/providers/pushup_provider.dart';
 import '../../wellness/providers/step_counter_provider.dart';
 import '../../wellness/providers/wellness_provider.dart';
-import '../../nutrition/providers/nutrition_provider.dart';
 import '../providers/dashboard_provider.dart';
 import 'widgets/breathing_exercise_dialog.dart';
 import 'widgets/circadian_ring_chart.dart';
@@ -31,7 +30,6 @@ class DashboardScreen extends ConsumerWidget {
     final analyticsAsync = ref.watch(dailyAnalyticsProvider);
     final stepState = ref.watch(stepCounterProvider);
     final pushupStats = ref.watch(pushupStatsProvider);
-    final nutrition = ref.watch(dailyNutritionProvider);
 
     final displayDate = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(
       DateTime.tryParse(selectedDate) ?? DateTime.now(),
@@ -388,8 +386,8 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // 7. Aksi Cepat Ringkas (Push-Up AI • Kalori • Napas 1m)
-                  _buildQuickActionsRow(context, pushupStats, nutrition),
+                  // 7. Aksi Cepat Ringkas (Push-Up AI • Wawasan • Napas 1m)
+                  _buildQuickActionsRow(context, pushupStats),
                   const SizedBox(height: 18),
 
                   // 10. Kebiasaan Hari Ini (Habit Checklist)
@@ -1238,11 +1236,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget _buildQuickActionsRow(
     BuildContext context,
     PushupStatsState stats,
-    DailyNutritionState nutrition,
   ) {
-    final consumed = nutrition.consumedCalories.round();
-    final target = nutrition.targetCalories;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1272,13 +1266,13 @@ class DashboardScreen extends ConsumerWidget {
             Expanded(
               child: _buildQuickActionTile(
                 context: context,
-                title: 'Kalori',
-                value: '$consumed kkal',
-                subtitle: 'Target $target',
-                icon: Icons.restaurant_rounded,
+                title: 'Wawasan',
+                value: 'Tren 7H',
+                subtitle: 'Analitik',
+                icon: Icons.insights_rounded,
                 accentColor: const Color(0xFFD97706),
                 iconBg: const Color(0xFFFEF3C7),
-                onTap: () => context.push('/calorie-tracker'),
+                onTap: () => context.push('/insights'),
               ),
             ),
             const SizedBox(width: 10),

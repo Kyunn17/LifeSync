@@ -19,8 +19,8 @@ import '../../features/wellness/presentation/wellness_screen.dart';
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorDashboard = GlobalKey<NavigatorState>();
 final _shellNavigatorPlanner = GlobalKey<NavigatorState>();
+final _shellNavigatorCalorie = GlobalKey<NavigatorState>();
 final _shellNavigatorWellness = GlobalKey<NavigatorState>();
-final _shellNavigatorInsights = GlobalKey<NavigatorState>();
 final _shellNavigatorProfile = GlobalKey<NavigatorState>();
 
 class _RouterRefreshNotifier extends ChangeNotifier {
@@ -111,8 +111,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PushupCounterScreen(),
       ),
       GoRoute(
-        path: '/calorie-tracker',
-        builder: (context, state) => const CalorieTrackerScreen(),
+        path: '/insights',
+        builder: (context, state) => const InsightsScreen(),
       ),
 
       // Main Navigation Shell with 5 branches
@@ -140,20 +140,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _shellNavigatorCalorie,
+            routes: [
+              GoRoute(
+                path: '/calorie-tracker',
+                builder: (context, state) => const CalorieTrackerScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
             navigatorKey: _shellNavigatorWellness,
             routes: [
               GoRoute(
                 path: '/wellness',
                 builder: (context, state) => const WellnessScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            navigatorKey: _shellNavigatorInsights,
-            routes: [
-              GoRoute(
-                path: '/insights',
-                builder: (context, state) => const InsightsScreen(),
               ),
             ],
           ),

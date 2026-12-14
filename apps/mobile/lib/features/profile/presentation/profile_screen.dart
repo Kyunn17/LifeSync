@@ -417,7 +417,7 @@ class ProfileScreen extends ConsumerWidget {
                     label: 'Target Kalori Harian',
                     subtitle: 'Ketuk untuk ubah di Pelacak Nutrisi',
                     value: '${nutrition.targetCalories} kkal',
-                    onTap: () => context.push('/calorie-tracker'),
+                    onTap: () => context.go('/calorie-tracker'),
                   ),
                   _buildDivider(),
                   _buildGoalRow(

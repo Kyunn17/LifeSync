@@ -34,14 +34,14 @@ class MainNavigationShell extends StatelessWidget {
         label: 'Jadwal 24J',
       ),
       _NavItemData(
+        icon: Icons.restaurant_outlined,
+        activeIcon: Icons.restaurant_rounded,
+        label: 'Kalori',
+      ),
+      _NavItemData(
         icon: Icons.spa_outlined,
         activeIcon: Icons.spa_rounded,
         label: 'Wellness',
-      ),
-      _NavItemData(
-        icon: Icons.insights_outlined,
-        activeIcon: Icons.insights_rounded,
-        label: 'Wawasan',
       ),
       _NavItemData(
         icon: Icons.person_outline_rounded,
